@@ -3,6 +3,7 @@
 x-shared-vars:
   nc-domain: &nc-domain nextcloud.spaetschicht.art
   collabora-domain: &collabora-domain collabora.nextcloud.spaetschicht.art
+  euro-office-domain: &euro-office-domain office.nextcloud.spaetschicht.art
   lenc-email: &lenc-email philemon.schoepf@gmail.com
 
 secrets:
@@ -104,6 +105,23 @@ services:
       - apparmor:unconfined
     tty: true
 
+  euro-office:
+    image: ghcr.io/eurooffice/documentserver:latest
+    restart: always
+    environment:
+      JWT_ENABLED: "true"
+      VIRTUAL_HOST: *euro-office-domain
+      LETSENCRYPT_HOST: *euro-office-domain
+      LETSENCRYPT_EMAIL: *lenc-email
+    env_file:
+      - creds/euro-office-secret.env
+    volumes:
+      - euro-office-data:/var/lib/euro-office/documentserver
+      - euro-office-private:/var/www/euro-office/Data
+      - euro-office-logs:/var/log/euro-office/documentserver
+    networks:
+      - proxy-tier
+
   proxy:
     build: ./proxy
     restart: always
@@ -163,6 +181,9 @@ volumes:
   vhost.d:
   html:
   dhparam:
+  euro-office-data:
+  euro-office-private:
+  euro-office-logs:
 
 networks:
   proxy-tier:
