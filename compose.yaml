@@ -106,7 +106,7 @@ services:
     tty: true
 
   euro-office:
-    image: ghcr.io/eurooffice/documentserver:latest
+    image: ghcr.io/euro-office/documentserver:latest
     restart: always
     environment:
       JWT_ENABLED: "true"
@@ -121,6 +121,10 @@ services:
       - euro-office-logs:/var/log/euro-office/documentserver
     networks:
       - proxy-tier
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/healthcheck"]
+      interval: 60s
+      start_period: 60s
 
   proxy:
     build: ./proxy
