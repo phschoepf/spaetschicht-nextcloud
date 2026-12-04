@@ -39,7 +39,7 @@ services:
       - redis:/data
 
   app:
-    image: nextcloud:34-apache
+    image: nextcloud:35-apache
     restart: always
     volumes:
       - nextcloud:/var/www/html:z
@@ -72,7 +72,7 @@ services:
       - default
 
   cron:
-    image: nextcloud:34-apache
+    image: nextcloud:35-apache
     restart: always
     volumes:
       - nextcloud:/var/www/html:z
