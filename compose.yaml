@@ -2,7 +2,6 @@
 # https://github.com/nextcloud/docker/blob/master/.examples/docker-compose/with-nginx-proxy/mariadb/apache/compose.yaml
 x-shared-vars:
   nc-domain: &nc-domain nextcloud.spaetschicht.art
-  collabora-domain: &collabora-domain collabora.nextcloud.spaetschicht.art
   euro-office-domain: &euro-office-domain office.nextcloud.spaetschicht.art
   lenc-email: &lenc-email philemon.schoepf@gmail.com
 
@@ -13,8 +12,6 @@ secrets:
     file: creds/db_user
   nc_admin:
     file: creds/nc_admin
-  collabora_admin:
-    file: creds/collabora_admin
 
 services:
   db:
@@ -82,28 +79,6 @@ services:
     depends_on:
       - db
       - redis
-
-  collabora:
-    build: 
-      context: ./collabora
-      secrets:
-        - collabora_admin
-    restart: always
-    environment:
-      TZ: Europe/Vienna
-      dictionaries: de_DE
-      server_name: *collabora-domain
-      VIRTUAL_HOST: *collabora-domain
-      LETSENCRYPT_HOST: *collabora-domain
-      LETSENCRYPT_EMAIL: *lenc-email
-    networks:
-      - proxy-tier
-    cap_add:
-      - MKNOD
-      - SYS_ADMIN
-    security_opt:
-      - apparmor:unconfined
-    tty: true
 
   euro-office:
     image: ghcr.io/euro-office/documentserver:latest

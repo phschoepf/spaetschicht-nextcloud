@@ -11,8 +11,9 @@
 
 ## Setup
 ### DNS
-In order for the Let's Encrypt auto-setup to work, you need to have a public domain, not only an IP. Set up a *two* DNS A records at your DNS provider pointing to your server's public IP. One will point to the Nextcloud instance, the other to the Collabora Online server for Nextcloud Office.
-We will use `nextcloud.spaetschicht.art`  for Nextcloud, and `collabora.nextcloud.spaetschicht.art` for Collabora Online.
+In order for the Let's Encrypt auto-setup to work, you need to have a public domain, not only an IP. Set up *two* DNS A records at your DNS provider pointing to your server's public IP. One will point to the Nextcloud instance, the other to the Euro-Office server for Nextcloud Office.
+- `nextcloud.spaetschicht.art` for Nextcloud
+- `office.nextcloud.spaetschicht.art` for Euro-Office
 
 ### Set up Docker prerequisites
 1. SSH into the instance using the SSH identity whose public key we registered at VM creation: `ssh root@<external_ip> -i ~/.ssh/<private_key>`
@@ -68,11 +69,11 @@ Then use `php occ config:system:set ...` to set the config values. Some recommen
 * Migrate MIME types to the new format: `php occ maintenance:repair --include-expensive`
 * Add optional DB indexes: `php occ db:add-missing-indices`
 
-### Set up Collabora Online
-1. Add the Nextcloud Office app from the app list in the Nextcloud Web UI.
-2. In Administration Settings -> Office, select "Use your own server" and set the  URL to `collabora.nextcloud.spaetschicht.art` (the VIRTUAL_HOST from the `docker-compose.yml` file).
-3. Restrict WOPI (Nextcloud Office protocol) access to servers in the local network: `php occ config:app:set richdocuments wopi_allowlist --value=172.16.0.0/12`
-
+### Set up Nextcloud Office
+1. Run `echo JWT_SECRET=$(openssl rand -base64 32) | tee creds/euro-office-secret.env` to create the JWT secret file.
+2. Select Nextcloud Office (powered by Euro-Office) in Nextcloud's office suite selection (Apps -> Office & Text).
+3. In Administrative Settings -> Nextcloud Office, enter `https://office.nextcloud.spaetschicht.art` as the URL, and the `JWT_SECRET` value as the key.
+4. (Optional) Add the OpenDocument formats (odt, ods, odp) to the list of file formats to open with Nextcloud Office in the Web UI settings.
 
 # Migration (2025-02-27)
 1. Download all files (cloud.zip, database.zip, config.zip) from the Hetzner Export to a local machine
