@@ -1,0 +1,34 @@
+# One service per script. See README.md for how to add one.
+# Each script gets its own network, cache volume and (optionally) state volume,
+# so scripts cannot reach or tamper with each other.
+
+# Non-secret, deployment-specific values are interpolated
+# from scripts/.env (gitignored). Secrets live in creds/.
+
+secrets:
+  discord_bot_token:
+    file: creds/discord_bot_token
+
+services:
+  discord:
+    extends: { file: sandbox.yaml, service: sandbox }
+    environment:
+      REQUEST_CHANNEL_ID: ${DISCORD_REQUEST_CHANNEL_ID:?set in scripts/.env}
+      LOG_CHANNEL_ID: ${DISCORD_LOG_CHANNEL_ID:?set in scripts/.env}
+      GUILD_ID: ${DISCORD_GUILD_ID:?set in scripts/.env}
+      ADMIN_ROLE_ID: ${DISCORD_ADMIN_ROLE_ID:?set in scripts/.env}
+      COOLDOWN_MINUTES: ${DISCORD_COOLDOWN_MINUTES:-1}
+    volumes:
+      - ./src/discord:/app:ro
+      - discord-cache:/cache
+      - discord-state:/state
+    secrets: [discord_bot_token]
+    networks: [discord]
+
+
+volumes:
+  discord-cache:
+  discord-state:
+
+networks:
+  discord:
