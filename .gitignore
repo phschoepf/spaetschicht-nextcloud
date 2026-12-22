@@ -1,1 +1,10 @@
-creds/
+.vscode/
+
+# Secrets: only .keep placeholder is tracked
+/creds/*
+!**/creds/.keep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
