@@ -23,6 +23,7 @@ ADMIN_ROLE_ID = int(os.environ["ADMIN_ROLE_ID"])
 COOLDOWN_MINUTES = float(os.environ.get("COOLDOWN_MINUTES", "1"))
 
 CODE_FILE_PATH = Path("/state/code.txt")
+REQUESTS_CSV_PATH = Path("/state/requests.csv")
 
 logger = logging.getLogger("discord")
 intents = discord.Intents.default()
@@ -94,8 +95,8 @@ async def on_message(message):
         embed.add_field(name="DM Status", value="✅ Sent" if dm_sent else "❌ Failed", inline=False)
         await log_channel.send(embed=embed)
 
-    csv_exists = os.path.exists("requests.csv")
-    with open("/state/requests.csv", "a", newline="", encoding="utf-8") as f:
+    csv_exists = REQUESTS_CSV_PATH.exists()
+    with REQUESTS_CSV_PATH.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if not csv_exists:
             writer.writerow(["Date","Time","Username","Display Name","User ID","DM Sent"])
@@ -128,12 +129,12 @@ async def export(interaction: discord.Interaction):
         await interaction.response.send_message("You are not allowed to use this command.", ephemeral=True)
         return
 
-    if not os.path.exists("requests.csv"):
+    if not REQUESTS_CSV_PATH.exists():
         await interaction.response.send_message("No log file exists yet.", ephemeral=True)
         return
 
     await interaction.response.send_message(
-        file=discord.File("requests.csv"),
+        file=discord.File(REQUESTS_CSV_PATH),
         ephemeral=True
     )
 
