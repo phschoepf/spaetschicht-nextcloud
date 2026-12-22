@@ -1,19 +1,30 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.14"
+# dependencies = ["discord.py"]
+# ///
 import discord
 from discord import app_commands
 from discord.ext import commands
-import json, csv, os
+import csv, os, logging
+from pathlib import Path
 from datetime import datetime, timedelta
 ##from zoneinfo import ZoneInfo
 
-with open("config.json", "r", encoding="utf-8") as f:
-    CONFIG = json.load(f)
+TOKEN = (
+    Path(os.environ.get("DISCORD_BOT_TOKEN_FILE", "/run/secrets/discord_bot_token"))
+    .read_text()
+    .strip()
+)
+REQUEST_CHANNEL_ID = int(os.environ["REQUEST_CHANNEL_ID"])
+LOG_CHANNEL_ID = int(os.environ["LOG_CHANNEL_ID"])
+GUILD = discord.Object(id=int(os.environ["GUILD_ID"]))
+ADMIN_ROLE_ID = int(os.environ["ADMIN_ROLE_ID"])
+COOLDOWN_MINUTES = float(os.environ.get("COOLDOWN_MINUTES", "1"))
 
-TOKEN = CONFIG["bot_token"]
-REQUEST_CHANNEL_ID = int(CONFIG["request_channel_id"])
-LOG_CHANNEL_ID = int(CONFIG["log_channel_id"])
-ADMIN_ROLE_ID = int(CONFIG["admin_role_id"])
-COOLDOWN_MINUTES = CONFIG.get("cooldown_minutes", 1)
+CODE_FILE_PATH = Path("/state/code.txt")
 
+logger = logging.getLogger("discord")
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
@@ -21,21 +32,29 @@ intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 cooldowns = {}
 
-def load_code():
-    with open("code.json", "r", encoding="utf-8") as f:
-        return json.load(f)["code"]
+def load_code() -> str:
+    try:
+        return CODE_FILE_PATH.read_text()
+    except FileNotFoundError:
+        return "Code not set. Ask an admin to run /setcode."
 
-def save_code(code):
-    with open("code.json", "w", encoding="utf-8") as f:
-        json.dump({"code": code}, f, indent=2)
+def save_code(code: str):
+    CODE_FILE_PATH.write_text(code)
 
 def is_admin(interaction):
     return any(role.id == ADMIN_ROLE_ID for role in interaction.user.roles)
 
 @bot.event
-async def on_ready():
+async def setup_hook():
+    # Commands are guild-only. The empty global sync removes globally registered
+    # commands left over from earlier versions (they'd show up in DMs too).
+    await bot.tree.sync(guild=GUILD)
     await bot.tree.sync()
-    print(f"Logged in as {bot.user}")
+
+
+@bot.event
+async def on_ready():
+    logger.info("Logged in as %s", bot.user)
 
 @bot.event
 async def on_message(message):
@@ -76,7 +95,7 @@ async def on_message(message):
         await log_channel.send(embed=embed)
 
     csv_exists = os.path.exists("requests.csv")
-    with open("requests.csv", "a", newline="", encoding="utf-8") as f:
+    with open("/state/requests.csv", "a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         if not csv_exists:
             writer.writerow(["Date","Time","Username","Display Name","User ID","DM Sent"])
@@ -92,6 +111,7 @@ async def on_message(message):
     await message.delete()
 
 @bot.tree.command(name="setcode", description="Update the code sent by the bot")
+@app_commands.guilds(GUILD)
 @app_commands.describe(code="The new code")
 async def setcode(interaction: discord.Interaction, code: str):
     if not is_admin(interaction):
@@ -102,6 +122,7 @@ async def setcode(interaction: discord.Interaction, code: str):
     await interaction.response.send_message("✅ Code updated.", ephemeral=True)
 
 @bot.tree.command(name="export", description="Export request log CSV")
+@app_commands.guilds(GUILD)
 async def export(interaction: discord.Interaction):
     if not is_admin(interaction):
         await interaction.response.send_message("You are not allowed to use this command.", ephemeral=True)
