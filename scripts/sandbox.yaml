@@ -1,0 +1,32 @@
+# Base service every script extends. Holds the sandbox/hardening settings so
+# compose.yaml only contains what is specific to each script.
+#
+#   services:
+#     my-script:
+#       extends: { file: sandbox.yaml, service: sandbox }
+#
+# Not a compose project on its own: never run `docker compose -f sandbox.yaml up`.
+services:
+  sandbox:
+    image: spaetschicht-scripts-runner
+    build: ./runner
+    # gVisor user-space kernel. Set SCRIPTS_RUNTIME=runc to test locally without gVisor.
+    runtime: ${SCRIPTS_RUNTIME:-runsc}
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m
+    volumes:
+      # gVisor can't reach Docker's embedded DNS on user-defined networks, see resolv.conf
+      - ./resolv.conf:/etc/resolv.conf:ro
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      TZ: Europe/Vienna
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }

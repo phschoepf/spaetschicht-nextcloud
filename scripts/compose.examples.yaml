@@ -1,0 +1,43 @@
+# Example scripts, kept out of compose.yaml so they never start in production.
+# Separate project name, so they don't show up as orphans of the main project.
+#
+#   SCRIPTS_RUNTIME=runc docker compose -f compose.examples.yaml up --build
+
+name: scripts-examples
+
+services:
+  example-cron:
+    extends: { file: sandbox.yaml, service: sandbox }
+    environment:
+      SCHEDULE: "* * * * *"
+    volumes:
+      - ./src/_example-cron:/app:ro
+      - example-cron-cache:/cache
+      - example-cron-state:/state
+    networks: [example-cron]
+
+  example-web:
+    extends: { file: sandbox.yaml, service: sandbox }
+    environment:
+      PORT: 8080
+      # To publish via the infra reverse proxy, add the proxy-tier network and:
+      # VIRTUAL_HOST: example.spaetschicht.art
+      # LETSENCRYPT_HOST: example.spaetschicht.art
+      # VIRTUAL_PORT: 8080
+    ports:
+      - 127.0.0.1:8080:8080   # local testing only; web scripts use the proxy instead
+    volumes:
+      - ./src/_example-web:/app:ro
+      - example-web-cache:/cache
+    networks: [example-web]
+
+volumes:
+  example-cron-cache:
+  example-cron-state:
+  example-web-cache:
+
+networks:
+  example-cron:
+  example-web:
+  # proxy-tier:
+  #   external: true
