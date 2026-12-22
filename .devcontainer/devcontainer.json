@@ -4,7 +4,7 @@
 	"name": "spaetschicht-nextcloud",
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
 	"dockerComposeFile": "docker-compose.yaml",
-	"service": "spaetschicht-vps",
+	"service": "spaetschicht-nextcloud",
 	"features": {
 		"ghcr.io/devcontainers-extra/features/claude-code:2": {},
 		"ghcr.io/devcontainers/features/github-cli:1": {},
