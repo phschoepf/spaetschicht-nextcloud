@@ -1,0 +1,10 @@
+services:
+  spaetschicht-nextcloud:
+    image: mcr.microsoft.com/devcontainers/base:debian
+    volumes:
+      - ..:/workspaces/spaetschicht-nextcloud:cached
+      - ~/.claude:/home/vscode/.claude
+      - ~/.config/gh:/home/vscode/.config/gh
+    command: sleep infinity
+    env_file:
+      - .env
